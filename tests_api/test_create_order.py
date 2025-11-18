@@ -3,6 +3,7 @@ import pytest
 import allure
 
 from helpers import get_test_data_fields
+from urls import ORDERS_URL_V1
 
 
 class TestCreateOrder:
@@ -22,6 +23,6 @@ class TestCreateOrder:
             "comment": comment,
             "color": color
         }
-        response = requests.post('https://qa-scooter.praktikum-services.ru/api/v1/orders', json=payload)
+        response = requests.post(f'{ORDERS_URL_V1}', json=payload)
         assert response.status_code == 201
         assert 'track' in response.json()

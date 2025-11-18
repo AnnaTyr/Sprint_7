@@ -4,16 +4,8 @@ import allure
 
 from helpers import generate_random_credentials
 from api_methods import *
-
-
-@pytest.fixture(scope='function')
-def teardown_method():
-    couriers = []
-
-    yield couriers
-    for courier in couriers:
-        courier_id = login_courier(courier)
-        delete_courier(courier_id)
+from data import ERROR_MESSAGE
+from urls import COURIER_URL_V1
 
 
 class TestCourierCreateApi:
@@ -25,7 +17,7 @@ class TestCourierCreateApi:
             "login": login,
             "password": password
         }
-        response = requests.post('https://qa-scooter.praktikum-services.ru/api/v1/courier', data=payload)
+        response = requests.post(f'{COURIER_URL_V1}', data=payload)
         assert response.status_code == 201
         assert response.json()['ok']
         teardown_method.append((login, password))
@@ -38,53 +30,55 @@ class TestCourierCreateApi:
             "password": password,
             "firstName": first_name
         }
-        response = requests.post('https://qa-scooter.praktikum-services.ru/api/v1/courier', data=payload)
+        response = requests.post(f'{COURIER_URL_V1}', data=payload)
         assert response.status_code == 201
         assert response.json()['ok']
         teardown_method.append((login, password))
 
-    @allure.title("Проверка создания курьера без обязательного поля")
-    @pytest.mark.parametrize("required_field", ["login", "password"])
-    def test_create_without_required_field(self, teardown_method, required_field):
-        credentials = register_new_courier_and_return_login_password()
-        if required_field == 'login':
-            payload = {
-                "password": credentials[1],
-                "firstName": credentials[2]
-            }
-        else:
-            payload = {
-                "login": credentials[0],
-                "firstName": credentials[2]
-            }
-        response = requests.post('https://qa-scooter.praktikum-services.ru/api/v1/courier', data=payload)
+    @allure.title("Проверка создания курьера без обязательного поля login")
+    def test_create_without_required_field(self, new_courier):
+        credentials = new_courier
+        payload = {
+            "password": credentials[1],
+            "firstName": credentials[2]
+        }
+
+        response = requests.post(f'{COURIER_URL_V1}', data=payload)
         assert response.status_code == 400
-        assert response.json()["message"] == 'Недостаточно данных для создания учетной записи'
-        teardown_method.append((credentials[0], credentials[1]))
+        assert response.json()["message"] == ERROR_MESSAGE['required_field_create_courier']
+
+    @allure.title("Проверка создания курьера без обязательного поля password")
+    def test_create_without_required_field(self, new_courier):
+        credentials = new_courier
+        payload = {
+            "login": credentials[0],
+            "firstName": credentials[2]
+            }
+        response = requests.post(f'{COURIER_URL_V1}', data=payload)
+        assert response.status_code == 400
+        assert response.json()["message"] == ERROR_MESSAGE['required_field_create_courier']
 
     @allure.title("Проверка создания дубликата курьера")
-    def test_create_existing_courier(self, teardown_method):
-        credentials = register_new_courier_and_return_login_password()
+    def test_create_existing_courier(self, new_courier):
+        credentials = new_courier
         payload = {
             "login": credentials[0],
             "password": credentials[1],
             "firstName": credentials[2]
         }
-        response = requests.post('https://qa-scooter.praktikum-services.ru/api/v1/courier', data=payload)
+        response = requests.post(f'{COURIER_URL_V1}', data=payload)
         assert response.status_code == 409
-        assert response.json()["message"] == 'Этот логин уже используется. Попробуйте другой.'
-        teardown_method.append((credentials[0], credentials[1]))
+        assert response.json()["message"] == ERROR_MESSAGE['existing_login']
 
     @allure.title("Проверка создания курьера с уже существующим в системе логином")
-    def test_create_existing_login(self, teardown_method):
-        login, valid_password, _ = register_new_courier_and_return_login_password()
+    def test_create_existing_login(self, new_courier):
+        login, valid_password, _ = new_courier
         _, password, first_name = generate_random_credentials()
         payload = {
             "login": login,
             "password": password,
             "firstName": first_name
         }
-        response = requests.post('https://qa-scooter.praktikum-services.ru/api/v1/courier', data=payload)
+        response = requests.post(f'{COURIER_URL_V1}', data=payload)
         assert response.status_code == 409
-        assert response.json()["message"] == 'Этот логин уже используется. Попробуйте другой.'
-        teardown_method.append((login, valid_password))
+        assert response.json()["message"] == ERROR_MESSAGE['existing_login']

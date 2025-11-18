@@ -35,6 +35,14 @@ def get_test_data_fields():
     return name, last_name, address, station, phone, tomorrow_date, term, comment
 
 
+def is_valid_response(orders):
+    try:
+        [OrderModel.model_validate(order) for order in orders]
+        return True
+    except ValueError as e:
+        raise AssertionError(f"Структура ответа не соответствует ожидаемой: ошибка {str(e)}")
+
+
 class OrderModel(BaseModel):
     id: int
     courierId: Optional[int]

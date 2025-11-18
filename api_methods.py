@@ -1,9 +1,9 @@
 import requests
+import allure
 from helpers import generate_random_credentials, get_test_data_fields
 
 
-# метод регистрации нового курьера возвращает список из логина и пароля
-# если регистрация не удалась, возвращает пустой список
+@allure.step("Регистрация нового курьера")
 def register_new_courier_and_return_login_password():
 
     # создаём список, чтобы метод мог его вернуть
@@ -32,6 +32,7 @@ def register_new_courier_and_return_login_password():
     return login_pass
 
 
+@allure.step("Авторизация курьером")
 def login_courier(credentials):
     payload = {
         "login": credentials[0],
@@ -44,6 +45,7 @@ def login_courier(credentials):
         return response.json()["id"]
 
 
+@allure.step("Удаление курьера")
 def delete_courier(courier_id):
     response = requests.delete(f'https://qa-scooter.praktikum-services.ru/api/v1/courier/{courier_id}')
 
@@ -52,6 +54,7 @@ def delete_courier(courier_id):
         raise Exception("Не удалось удалить курьера")
 
 
+@allure.step("Создание заказа")
 def create_order():
     name, last_name, address, station, phone, tomorrow_date, term, comment = get_test_data_fields()
     payload = {
@@ -73,6 +76,7 @@ def create_order():
         raise Exception("Не удалось создать заказ")
 
 
+@allure.step("Принятие заказа курьером")
 def accept_order_by_courier(order_id, courier_id):
     response = requests.put(f'https://qa-scooter.praktikum-services.ru/api/v1/orders/accept/{order_id}?courierId={courier_id}')
     if response.status_code != 200:
